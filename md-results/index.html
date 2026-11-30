@@ -3,42 +3,73 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Maryland gubernatorial election results by county and statewide.">
   <title>Maryland Governor Results 2026</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header>
-    <h1>Maryland Governor Results</h1>
+  <header class="site-header">
+    <p class="eyebrow">2026 Maryland election results</p>
+    <h1>Governor</h1>
+    <p class="subtitle">Statewide totals and county-by-county results</p>
   </header>
 
   <main>
-    <section>
-      <h2>Statewide</h2>
-      <p class="winner" id="state-winner"></p>
+    <section class="results-card" aria-labelledby="state-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">All counties</p>
+          <h2 id="state-heading">Statewide results</h2>
+        </div>
+        <div id="state-winner" class="winner" aria-live="polite"></div>
+      </div>
       <p class="total" id="state-total"></p>
-      <table id="state-table">
-        <thead>
-          <tr><th>Candidate</th><th class="num">Votes</th><th class="num">Percent</th><th class="bar-col"></th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+      <div class="table-wrap">
+        <table id="state-table">
+          <thead>
+            <tr>
+              <th scope="col">Candidate</th>
+              <th scope="col" class="num">Votes</th>
+              <th scope="col" class="num">Percent</th>
+              <th scope="col" class="bar-col"><span class="sr-only">Share of votes</span></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>
 
-    <section>
-      <h2>By County</h2>
-      <label for="county-select">Select a county:</label>
-      <select id="county-select"></select>
-      <p class="winner" id="county-winner"></p>
+    <section class="results-card" aria-labelledby="county-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Explore local results</p>
+          <h2 id="county-heading">Results by county</h2>
+        </div>
+      </div>
+      <div class="county-controls">
+        <label for="county-select">Select a county:</label>
+        <select id="county-select"></select>
+      </div>
+      <div id="county-winner" class="winner" aria-live="polite"></div>
       <p class="total" id="county-total"></p>
-      <table id="county-table">
-        <thead>
-          <tr><th>Candidate</th><th class="num">Percent</th><th class="bar-col"></th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+      <div class="table-wrap">
+        <table id="county-table">
+          <thead>
+            <tr>
+              <th scope="col">Candidate</th>
+              <th scope="col" class="num">Percent</th>
+              <th scope="col" class="bar-col"><span class="sr-only">Share of votes</span></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>
   </main>
 
+  <footer>
+    <p>Source: provided county results data. Percentages are rounded to one decimal place.</p>
+  </footer>
   <script src="script.js"></script>
 </body>
 </html>

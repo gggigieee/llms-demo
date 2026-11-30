@@ -1,4 +1,4 @@
-// Data from GG26-governor.csv, embedded so the page works when opened directly from disk.
+// Embedded so the page works when opened directly from disk.
 const CSV = `jurisdiction,moore,cox,ellis,white,others,total
 Allegany,7139,13859,364,499,22,21883
 Anne Arundel,132005,90520,5106,4425,932,232988
@@ -26,88 +26,143 @@ Wicomico,16286,16400,642,848,54,34230
 Worcester,9190,14566,392,467,30,24645`;
 
 const CANDIDATES = [
-  { key: "moore", name: "Moore", party: "Democratic", color: "#1f5fbf" },
+  { key: "moore", name: "Moore", party: "Democratic", color: "#1769aa" },
   { key: "cox", name: "Cox", party: "Republican", color: "#c62828" },
-  { key: "ellis", name: "Ellis", party: "Green", color: "#2e8b3d" },
-  { key: "white", name: "White", party: "Working Class", color: "#e07b00" },
-  { key: "others", name: "Others", party: "", color: "#8a8f98" },
+  { key: "ellis", name: "Ellis", party: "Green", color: "#25833b" },
+  { key: "white", name: "White", party: "Working Class", color: "#b55b00" },
+  { key: "others", name: "Others", party: "", color: "#737b86" },
 ];
 
 function parseCSV(text) {
-  const [header, ...lines] = text.trim().split("\n");
-  const cols = header.split(",");
+  const [header, ...lines] = text.trim().split(/\r?\n/);
+  const columns = header.split(",");
   return lines.map((line) => {
     const values = line.split(",");
-    const row = {};
-    cols.forEach((col, i) => {
-      row[col] = col === "jurisdiction" ? values[i] : Number(values[i]);
-    });
+    return Object.fromEntries(columns.map((column, index) => [
+      column,
+      column === "jurisdiction" ? values[index] : Number(values[index]),
+    ]));
+  });
+}
+
+const formatNumber = (number) => number.toLocaleString("en-US");
+const formatPercent = (number) => `${number.toFixed(1)}%`;
+
+function winnerOf(results) {
+  return CANDIDATES
+    .filter((candidate) => candidate.key !== "others")
+    .reduce((winner, candidate) =>
+      results[candidate.key] > results[winner.key] ? candidate : winner
+    );
+}
+
+function renderWinner(elementId, candidate) {
+  const element = document.getElementById(elementId);
+  element.textContent = `Winner: ${candidate.name}${candidate.party ? ` · ${candidate.party}` : ""}`;
+  element.style.setProperty("--winner-color", candidate.color);
+}
+
+function renderCandidateCell(candidate, winner) {
+  const cell = document.createElement("td");
+  cell.className = "candidate-cell";
+
+  const name = document.createElement("strong");
+  name.className = "candidate-name";
+  name.textContent = candidate.name;
+  name.style.color = candidate.color;
+  cell.append(name);
+
+  if (candidate.party) {
+    const party = document.createElement("span");
+    party.className = "party";
+    party.textContent = candidate.party;
+    cell.append(party);
+  }
+
+  if (candidate === winner) {
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "Winner";
+    cell.append(badge);
+  }
+  return cell;
+}
+
+function renderBarCell(percent, candidate) {
+  const cell = document.createElement("td");
+  cell.className = "bar-col";
+  const track = document.createElement("div");
+  track.className = "bar";
+  track.setAttribute("role", "img");
+  track.setAttribute("aria-label", `${formatPercent(percent)} of votes`);
+  const fill = document.createElement("div");
+  fill.className = "fill";
+  fill.style.width = `${percent}%`;
+  fill.style.backgroundColor = candidate.color;
+  track.append(fill);
+  cell.append(track);
+  return cell;
+}
+
+function renderRows(tableId, results, total, showVotes) {
+  const winner = winnerOf(results);
+  const body = document.querySelector(`#${tableId} tbody`);
+  body.replaceChildren(...CANDIDATES.map((candidate) => {
+    const percent = (results[candidate.key] / total) * 100;
+    const row = document.createElement("tr");
+    if (candidate === winner) row.className = "winner-row";
+
+    row.append(renderCandidateCell(candidate, winner));
+    if (showVotes) {
+      const votes = document.createElement("td");
+      votes.className = "num";
+      votes.textContent = formatNumber(results[candidate.key]);
+      row.append(votes);
+    }
+
+    const share = document.createElement("td");
+    share.className = "num";
+    share.textContent = formatPercent(percent);
+    row.append(share, renderBarCell(percent, candidate));
     return row;
-  });
-}
-
-const fmtNum = (n) => n.toLocaleString("en-US");
-const fmtPct = (n) => n.toFixed(1) + "%";
-
-function winnerOf(counts) {
-  return CANDIDATES.filter((c) => c.key !== "others").reduce((a, b) =>
-    counts[b.key] > counts[a.key] ? b : a
-  );
-}
-
-function candidateCell(c, isWinner) {
-  const party = c.party ? `<span class="party">${c.party}</span>` : "";
-  const badge = isWinner ? `<span class="badge">Winner</span>` : "";
-  return `<td><span class="swatch" style="background:${c.color}"></span><strong>${c.name}</strong>${party}${badge}</td>`;
-}
-
-function barCell(pct, color) {
-  return `<td class="bar-col"><div class="bar"><div class="fill" style="width:${pct}%;background:${color}"></div></div></td>`;
-}
-
-function renderWinner(id, c) {
-  const el = document.getElementById(id);
-  el.textContent = `Winner: ${c.name}${c.party ? " (" + c.party + ")" : ""}`;
-  el.style.borderColor = c.color;
-  el.style.color = c.color;
-}
-
-function renderState(rows) {
-  const totals = { total: 0 };
-  CANDIDATES.forEach((c) => (totals[c.key] = 0));
-  rows.forEach((r) => {
-    totals.total += r.total;
-    CANDIDATES.forEach((c) => (totals[c.key] += r[c.key]));
-  });
-
-  const winner = winnerOf(totals);
-  renderWinner("state-winner", winner);
-  document.getElementById("state-total").textContent =
-    `Total votes: ${fmtNum(totals.total)}`;
-  document.querySelector("#state-table tbody").innerHTML = CANDIDATES.map((c) => {
-    const pct = (totals[c.key] / totals.total) * 100;
-    return `<tr class="${c === winner ? "winner-row" : ""}">${candidateCell(c, c === winner)}<td class="num">${fmtNum(totals[c.key])}</td><td class="num">${fmtPct(pct)}</td>${barCell(pct, c.color)}</tr>`;
-  }).join("");
-}
-
-function renderCounty(row) {
-  const winner = winnerOf(row);
-  renderWinner("county-winner", winner);
-  document.getElementById("county-total").textContent =
-    `Total votes: ${fmtNum(row.total)}`;
-  document.querySelector("#county-table tbody").innerHTML = CANDIDATES.map((c) => {
-    const pct = (row[c.key] / row.total) * 100;
-    return `<tr class="${c === winner ? "winner-row" : ""}">${candidateCell(c, c === winner)}<td class="num">${fmtPct(pct)}</td>${barCell(pct, c.color)}</tr>`;
-  }).join("");
+  }));
+  return winner;
 }
 
 const rows = parseCSV(CSV);
-const select = document.getElementById("county-select");
+const statewide = { total: 0 };
+CANDIDATES.forEach((candidate) => {
+  statewide[candidate.key] = 0;
+});
+rows.forEach((row) => {
+  statewide.total += row.total;
+  CANDIDATES.forEach((candidate) => {
+    statewide[candidate.key] += row[candidate.key];
+  });
+});
 
-select.innerHTML = rows
-  .map((r, i) => `<option value="${i}">${r.jurisdiction} (${winnerOf(r).name})</option>`)
-  .join("");
-select.addEventListener("change", () => renderCounty(rows[select.value]));
+const stateWinner = renderRows("state-table", statewide, statewide.total, true);
+renderWinner("state-winner", stateWinner);
+document.getElementById("state-total").textContent =
+  `${formatNumber(statewide.total)} total votes`;
 
-renderState(rows);
-renderCounty(rows[0]);
+const countySelect = document.getElementById("county-select");
+rows.forEach((row, index) => {
+  const option = document.createElement("option");
+  option.value = String(index);
+  option.textContent = row.jurisdiction;
+  countySelect.append(option);
+});
+
+function renderCounty(index) {
+  const county = rows[index];
+  const winner = renderRows("county-table", county, county.total, false);
+  renderWinner("county-winner", winner);
+  document.getElementById("county-total").textContent =
+    `${formatNumber(county.total)} total votes`;
+}
+
+countySelect.addEventListener("change", () => {
+  renderCounty(Number(countySelect.value));
+});
+renderCounty(0);

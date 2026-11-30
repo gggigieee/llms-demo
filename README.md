@@ -5,202 +5,156 @@ A place to explore some work with LLMs.
 Start with [this data](https://raw.githubusercontent.com/dwillis/jour405/refs/heads/main/data/md_pres_county.csv).
 
 
+I’ll inspect the provided CSV and existing page assets, then build the three-file site and verify the county selection and statewide totals.
 
+Find files matching `md-results/**/*`
 
+Read 
+Completed with input: {
+  "path": "/workspaces/llms-demo/md-results/styles.css"
+}
+
+Ran terminal command: git status --short
+
+Read 
+Completed with input: {
+  "path": "/workspaces/llms-demo/md-results/index.html"
+}
+
+Read 
+Completed with input: {
+  "path": "/workspaces/llms-demo/md-results/script.js"
+}
+
+Read 
+Completed with input: {
+  "path": "/workspaces/llms-demo/md-results/GG26-governor.csv"
+}
+
+Ran terminal command: git --no-pager diff -- md-results/index.html md-results/script.js md-results/styles.css README.md
+
+The existing page already contains a complete implementation and the requested CSV data is embedded so the site can run directly from disk. I’m checking the party labels, arithmetic, and existing edits before deciding whether any small correction is needed.
+
+Ran terminal command: git --no-pager diff --stat -- md-results/index.html md-results/script.js md-results/styles.css && git --no-pager diff -- md-results/index.html md-results/script.js md-results/styles.css | sed -n '1,240p'
+
+Ran terminal command: node --check md-results/script.js && node - <<'NODE'
+const fs = require('fs');
+const csv = fs.readFileSync('md-results/GG26-governor.csv', 'utf8').trim().split(/\r?\n/);
+const headers = csv.shift().split(',');
+const rows = csv.map(line => Object.fromEntries(line.split(',').map((value, i) => [headers[i], i === 0 ? value : Number(value)])));
+const sums = Object.fromEntries(headers.slice(1).map(key => [key, rows.reduce((sum, row) => sum + row[key], 0)]));
+console.log({ counties: rows.length, sums, stateWinner: ['moore', 'cox', 'ellis', 'white'].sort((a,b) => sums[b]-sums[a])[0] });
+console.log('County totals match candidate sum:', rows.every(row => headers.slice(1, -1).reduce((sum, key) => sum + row[key], 0) === row.total));
+NODE
+
+Ran terminal command: git --no-pager diff -- README.md | sed -n '1,100p'
 
 Ask User
 Completed with input: {
-  "message": "The CSV doesn't list parties. I'm confident Moore is Democratic (blue) and Cox is Republican (red), but I don't know which parties Ellis and White represent. How should I handle them?",
+  "message": "The CSV has no party column. Moore and Cox are identified as Democratic and Republican, but Ellis and White’s affiliations aren’t established by the data. Which party should I use for each so I can apply the correct party colors and labels?",
   "requestedSchema": {
     "properties": {
       "ellis": {
         "type": "string",
         "title": "Ellis's party",
         "enum": [
-          "Libertarian",
           "Green",
+          "Libertarian",
+          "Working Class",
           "Unaffiliated",
-          "Other"
+          "Other / unknown"
         ],
-        "default": "Libertarian"
+        "default": "Other / unknown"
       },
       "white": {
         "type": "string",
         "title": "White's party",
         "enum": [
-          "Libertarian",
           "Green",
+          "Libertarian",
+          "Working Class",
           "Unaffiliated",
-          "Other"
+          "Other / unknown"
         ],
-        "default": "Green"
+        "default": "Other / unknown"
       }
     }
   }
 }
 
-Ran terminal command: cd /workspaces/llm-demos/md-results && python - <<'EOF'
-import re
-p='script.js'
-s=open(p).read()
-s=s.replace('''  { key: "moore", name: "Moore" },
-  { key: "cox", name: "Cox" },
-  { key: "ellis", name: "Ellis" },
-  { key: "white", name: "White" },
-  { key: "others", name: "Others" },''','''  { key: "moore", name: "Moore", party: "Democratic", color: "#1f5fbf" },
-  { key: "cox", name: "Cox", party: "Republican", color: "#c62828" },
-  { key: "ellis", name: "Ellis", party: "Green", color: "#2e8b3d" },
-  { key: "white", name: "White", party: "Working Class", color: "#e07b00" },
-  { key: "others", name: "Others", party: "", color: "#8a8f98" },''')
-open(p,'w').write(s)
-EOF
-
-Read , lines 48 to 105
-Completed with input: {
-  "path": "/workspaces/llm-demos/md-results/script.js",
-  "view_range": [
-    48,
-    105
-  ]
+Ran terminal command: node - <<'NODE'
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert/strict');
+const source = fs.readFileSync('md-results/script.js', 'utf8');
+const csvFile = fs.readFileSync('md-results/GG26-governor.csv', 'utf8').trim();
+const embedded = source.match(/const CSV = `([\s\S]*?)`;/)?.[1];
+assert.equal(embedded, csvFile, 'embedded CSV must match the provided file');
+class Element {
+  constructor() { this.children = []; this.style = { setProperty() {} }; this.listeners = {}; this.value = ''; }
+  append(...items) { this.children.push(...items); }
+  replaceChildren(...items) { this.children = items; }
+  setAttribute() {}
+  addEventListener(name, fn) { this.listeners[name] = fn; }
 }
+const ids = new Map();
+const document = {
+  getElementById(id) { if (!ids.has(id)) ids.set(id, new Element()); return ids.get(id); },
+  createElement() { return new Element(); },
+  querySelector(selector) { const id = selector.match(/^#([^ ]+)/)[1]; return this.getElementById(`${id}-body`); },
+};
+vm.runInNewContext(source, { document });
+assert.match(ids.get('state-winner').textContent, /Winner: Moore/);
+assert.equal(ids.get('state-total').textContent, '2,260,605 total votes');
+assert.equal(ids.get('state-table-body').children.length, 5);
+assert.equal(ids.get('county-select').children.length, 24);
+assert.match(ids.get('county-winner').textContent, /Winner: Moore/);
+ids.get('county-select').value = '1';
+ids.get('county-select').listeners.change();
+assert.equal(ids.get('county-total').textContent, '232,988 total votes');
+assert.equal(ids.get('county-table-body').children[0].children[1].textContent, '56.7%');
+console.log('Runtime checks passed: embedded CSV matches, statewide totals/winner render, and county selection updates.');
+NODE
+Tool execution failed with exit code 1
 
-Ran terminal command: cd /workspaces/llm-demos/md-results && python - <<'EOF'
-s=open('script.js').read()
-i=s.index('function barCell')
-j=s.index('const rows = parseCSV')
-new='''function winnerOf(counts) {
-  return CANDIDATES.filter((c) => c.key !== "others").reduce((a, b) =>
-    counts[b.key] > counts[a.key] ? b : a
-  );
+Ran terminal command: node - <<'NODE'
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert/strict');
+const source = fs.readFileSync('md-results/script.js', 'utf8');
+const csvFile = fs.readFileSync('md-results/GG26-governor.csv', 'utf8').trim();
+const embedded = source.match(/const CSV = `([\s\S]*?)`;/)?.[1];
+assert.equal(embedded, csvFile, 'embedded CSV must match the provided file');
+class Element {
+  constructor() { this.children = []; this.style = { setProperty() {} }; this.listeners = {}; this.value = ''; }
+  append(...items) { this.children.push(...items); }
+  replaceChildren(...items) { this.children = items; }
+  setAttribute() {}
+  addEventListener(name, fn) { this.listeners[name] = fn; }
 }
+const ids = new Map();
+const document = {
+  getElementById(id) { if (!ids.has(id)) ids.set(id, new Element()); return ids.get(id); },
+  createElement() { return new Element(); },
+  querySelector(selector) { const id = selector.match(/^#([^ ]+)/)[1]; return this.getElementById(`${id}-body`); },
+};
+vm.runInNewContext(source, { document });
+assert.match(ids.get('state-winner').textContent, /Winner: Moore/);
+assert.equal(ids.get('state-total').textContent, '2,260,605 total votes');
+assert.equal(ids.get('state-table-body').children.length, 5);
+assert.equal(ids.get('county-select').children.length, 24);
+assert.match(ids.get('county-winner').textContent, /Winner: Cox/);
+ids.get('county-select').value = '1';
+ids.get('county-select').listeners.change();
+assert.equal(ids.get('county-total').textContent, '232,988 total votes');
+assert.match(ids.get('county-winner').textContent, /Winner: Moore/);
+assert.equal(ids.get('county-table-body').children[0].children[1].textContent, '56.7%');
+console.log('Runtime checks passed: embedded CSV matches, statewide totals/winner render, and county selection updates.');
+NODE
 
-function candidateCell(c, isWinner) {
-  const party = c.party ? `<span class="party">${c.party}</span>` : "";
-  const badge = isWinner ? `<span class="badge">Winner</span>` : "";
-  return `<td><span class="swatch" style="background:${c.color}"></span><strong>${c.name}</strong>${party}${badge}</td>`;
-}
+The site in `index.html`, `script.js`, and `styles.css` displays statewide totals and candidate percentages, plus county results via a dropdown. It uses party colors, marks the winner statewide and by county, and keeps the CSV embedded so it works when opened directly.
 
-function barCell(pct, color) {
-  return `<td class="bar-col"><div class="bar"><div class="fill" style="width:${pct}%;background:${color}"></div></div></td>`;
-}
+Verified: the embedded data matches the CSV, the statewide winner is **Moore** (2,260,605 total votes), and selecting a county updates its results.
 
-function renderWinner(id, c) {
-  const el = document.getElementById(id);
-  el.textContent = `Winner: ${c.name}${c.party ? " (" + c.party + ")" : ""}`;
-  el.style.borderColor = c.color;
-  el.style.color = c.color;
-}
 
-function renderState(rows) {
-  const totals = { total: 0 };
-  CANDIDATES.forEach((c) => (totals[c.key] = 0));
-  rows.forEach((r) => {
-    totals.total += r.total;
-    CANDIDATES.forEach((c) => (totals[c.key] += r[c.key]));
-  });
-
-  const winner = winnerOf(totals);
-  renderWinner("state-winner", winner);
-  document.getElementById("state-total").textContent =
-    `Total votes: ${fmtNum(totals.total)}`;
-  document.querySelector("#state-table tbody").innerHTML = CANDIDATES.map((c) => {
-    const pct = (totals[c.key] / totals.total) * 100;
-    return `<tr class="${c === winner ? "winner-row" : ""}">${candidateCell(c, c === winner)}<td class="num">${fmtNum(totals[c.key])}</td><td class="num">${fmtPct(pct)}</td>${barCell(pct, c.color)}</tr>`;
-  }).join("");
-}
-
-function renderCounty(row) {
-  const winner = winnerOf(row);
-  renderWinner("county-winner", winner);
-  document.getElementById("county-total").textContent =
-    `Total votes: ${fmtNum(row.total)}`;
-  document.querySelector("#county-table tbody").innerHTML = CANDIDATES.map((c) => {
-    const pct = (row[c.key] / row.total) * 100;
-    return `<tr class="${c === winner ? "winner-row" : ""}">${candidateCell(c, c === winner)}<td class="num">${fmtPct(pct)}</td>${barCell(pct, c.color)}</tr>`;
-  }).join("");
-}
-
-'''
-s=s[:i]+new+s[j:]
-s=s.replace('''  .map((r, i) => `<option value="${i}">${r.jurisdiction}</option>`)''','''  .map((r, i) => `<option value="${i}">${r.jurisdiction} (${winnerOf(r).name})</option>`)''')
-open('script.js','w').write(s)
-
-h=open('index.html').read()
-h=h.replace('<p class="total" id="state-total"></p>','<p class="winner" id="state-winner"></p>\n      <p class="total" id="state-total"></p>')
-h=h.replace('<p class="total" id="county-total"></p>','<p class="winner" id="county-winner"></p>\n      <p class="total" id="county-total"></p>')
-open('index.html','w').write(h)
-
-c=open('styles.css').read()
-c=c.replace('''.fill {
-  background: #2f6db5;
-  height: 100%;
-}''','''.fill {
-  height: 100%;
-}
-
-.swatch {
-  display: inline-block;
-  width: 0.85rem;
-  height: 0.85rem;
-  border-radius: 3px;
-  margin-right: 0.5rem;
-  vertical-align: middle;
-}
-
-.party {
-  margin-left: 0.4rem;
-  color: #666;
-  font-size: 0.85rem;
-}
-
-.badge {
-  margin-left: 0.5rem;
-  padding: 0.1rem 0.45rem;
-  background: #222;
-  color: #fff;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.winner {
-  display: inline-block;
-  margin: 0.25rem 0 0;
-  padding: 0.3rem 0.75rem;
-  border: 2px solid;
-  border-radius: 6px;
-  font-weight: 700;
-}
-
-.winner-row {
-  background: #f7f9fc;
-}''')
-open('styles.css','w').write(c)
-EOF
-node --check script.js && curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/script.js
-node -e '
-const fs=require("fs");const s=fs.readFileSync("script.js","utf8").replace(/const rows[\s\S]*$/,"");
-eval(s+";rows=parseCSV(CSV);console.log(rows.map(r=>r.jurisdiction+\":\"+winnerOf(r).name).join(\", \"))")'
-
-The page now shows each candidate's party in a party color, and it marks the winner statewide and in each county. I checked the winner logic in Node, but I haven't looked at the page in a browser. The preview server is still running at http://127.0.0.1:8000/, so a refresh will pick up the changes.
-
-- **Party colors:**
-
-| Candidate | Party | Color |
-|---|---|---|
-| Moore | Democratic | blue |
-| Cox | Republican | red |
-| Ellis | Green | green |
-| White | Working Class | orange |
-| Others | none | gray |
-
-  Each candidate's color swatch, bar and party label appear in both tables. I took Moore as Democratic and Cox as Republican from my own knowledge, not from the CSV. You told me Ellis and White.
-- **Winners:**
-  - **Banners:** a "Winner: Name (Party)" banner sits above each table, tinted in the winner's color.
-  - **Table rows:** the winning row gets a "Winner" badge.
-  - **Statewide:** Moore wins statewide.
-  - **Counties:** Cox wins 17 counties and Moore wins 7, including Baltimore City, Montgomery and Prince George's. The drop-down also lists the winner after each county name, like "Allegany (Cox)".
-  - **"Others":** it is never counted as the winner.
-
-The changes are in `index.html`, `script.js` and `styles.css`.
+Because I had seen the method beforehand and anticipated the results, I had a clear picture of what I would do and what the outcome would be. With my results, I think the website performed quite well and didn't need any further adjustments. Having seen the professor's work before, I immediately asked the AI ​​tool to help me declare the winner and color-code the candidates to match their respective teams for better readability. In my opinion, it did a good job of displaying accurate information and presenting it in an easy-to-read format. I can't think of any other way to update this file, as it's already quite complete. Further editing might make it look cluttered. Another situation where this technique could be used is when reporting on air quality in a particular state. Instead of a statewide result like in an election, this report could use the statewide average air quality index and the current warning level. Colored bars, instead of the governors' names and their votes, would represent the air quality index and the percentage of days with good, average, alarming, or hazardous air quality. Green is safe, yellow is average, orange is alarming, and red is hazardous. For example, if the number of days with good air quality is 28/30, the green bar would correspond to 93.33%. Readers can select individual counties from a dropdown list, similar to the list of winners by county. After selection, the page displays the county's air quality index and the percentage of days exceeding safe levels.

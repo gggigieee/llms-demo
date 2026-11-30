@@ -2,135 +2,273 @@
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #f4f5f7;
-  color: #222;
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #202a36;
+  background: #f2f5f8;
 }
 
-header {
-  background: #1f3a5f;
+body {
+  min-width: 320px;
+  margin: 0;
+}
+
+.site-header {
+  padding: 2.5rem 1rem 2.75rem;
   color: #fff;
-  padding: 1.25rem 1rem;
   text-align: center;
+  background: linear-gradient(135deg, #17365d, #245589);
+}
+
+.eyebrow {
+  margin: 0 0 0.4rem;
+  color: #657487;
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.site-header .eyebrow {
+  color: #c3d6ec;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
 }
 
 h1 {
-  margin: 0;
-  font-size: 1.75rem;
+  margin-bottom: 0.35rem;
+  font-size: clamp(2rem, 5vw, 3rem);
+  letter-spacing: -0.04em;
+}
+
+.subtitle {
+  margin-bottom: 0;
+  color: #e0eaf5;
 }
 
 main {
-  max-width: 760px;
-  margin: 1.5rem auto;
-  padding: 0 1rem;
+  width: min(920px, calc(100% - 2rem));
+  margin: -1.25rem auto 2rem;
 }
 
-section {
+.results-card {
+  margin-bottom: 1.25rem;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  overflow: hidden;
   background: #fff;
-  border-radius: 8px;
-  padding: 1.25rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  border: 1px solid #e3e8ee;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgb(22 44 68 / 7%);
+}
+
+.section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.8rem;
+}
+
+.section-heading .eyebrow {
+  margin-bottom: 0.25rem;
 }
 
 h2 {
-  margin-top: 0;
-  font-size: 1.3rem;
+  margin-bottom: 0;
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+}
+
+.winner {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.1rem;
+  padding: 0.4rem 0.7rem;
+  color: var(--winner-color, #202a36);
+  background: color-mix(in srgb, var(--winner-color, #202a36) 9%, white);
+  border: 1px solid color-mix(in srgb, var(--winner-color, #202a36) 30%, white);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 750;
+  white-space: nowrap;
 }
 
 .total {
-  color: #555;
-  margin: 0.5rem 0 1rem;
+  margin: 0.25rem 0 1rem;
+  color: #657487;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.county-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 1rem 0;
 }
 
 label {
-  margin-right: 0.5rem;
-  font-weight: 600;
+  font-size: 0.9rem;
+  font-weight: 650;
 }
 
 select {
-  font-size: 1rem;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #aaa;
-  border-radius: 4px;
+  min-width: 12rem;
+  padding: 0.55rem 2rem 0.55rem 0.7rem;
+  color: inherit;
+  background-color: #fff;
+  border: 1px solid #cbd4df;
+  border-radius: 7px;
+  font: inherit;
+}
+
+select:focus-visible {
+  outline: 3px solid #8ab8e8;
+  outline-offset: 2px;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
+  font-size: 0.92rem;
 }
 
 th,
 td {
-  padding: 0.5rem;
+  padding: 0.75rem 0.6rem;
   text-align: left;
-  border-bottom: 1px solid #e3e3e3;
+  border-bottom: 1px solid #e8edf2;
+}
+
+th {
+  color: #657487;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 th.num,
 td.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.candidate-cell {
+  min-width: 190px;
+}
+
+.candidate-name {
+  font-size: 0.97rem;
+}
+
+.party {
+  display: block;
+  margin-top: 0.12rem;
+  color: #738092;
+  font-size: 0.75rem;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.16rem 0.4rem;
+  color: #fff;
+  background: #263648;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 0.1em;
+}
+
+.winner-row {
+  background: #f6f9fc;
 }
 
 .bar-col {
-  width: 40%;
+  width: 30%;
 }
 
 .bar {
-  background: #e8ebef;
-  border-radius: 4px;
-  height: 14px;
+  height: 0.65rem;
   overflow: hidden;
+  background: #edf1f5;
+  border-radius: 999px;
 }
 
 .fill {
   height: 100%;
+  border-radius: inherit;
 }
 
-.swatch {
-  display: inline-block;
-  width: 0.85rem;
-  height: 0.85rem;
-  border-radius: 3px;
-  margin-right: 0.5rem;
-  vertical-align: middle;
+footer {
+  padding: 0 1rem 1.5rem;
+  color: #738092;
+  font-size: 0.78rem;
+  text-align: center;
 }
 
-.party {
-  margin-left: 0.4rem;
-  color: #666;
-  font-size: 0.85rem;
+footer p {
+  margin: 0;
 }
 
-.badge {
-  margin-left: 0.5rem;
-  padding: 0.1rem 0.45rem;
-  background: #222;
-  color: #fff;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-.winner {
-  display: inline-block;
-  margin: 0.25rem 0 0;
-  padding: 0.3rem 0.75rem;
-  border: 2px solid;
-  border-radius: 6px;
-  font-weight: 700;
-}
+@media (max-width: 600px) {
+  .site-header {
+    padding: 2rem 1rem 2.4rem;
+  }
 
-.winner-row {
-  background: #f7f9fc;
-}
+  .section-heading {
+    flex-direction: column;
+    gap: 0.7rem;
+  }
 
-@media (max-width: 520px) {
+  .winner {
+    font-size: 0.78rem;
+  }
+
+  .county-controls {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  select {
+    width: 100%;
+  }
+
   .bar-col {
-    display: none;
+    width: 25%;
+  }
+
+  th,
+  td {
+    padding: 0.65rem 0.4rem;
+  }
+
+  .candidate-cell {
+    min-width: 145px;
   }
 }
