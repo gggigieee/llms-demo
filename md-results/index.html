@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maryland Governor Results 2026</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Maryland Governor Results</h1>
+  </header>
+
+  <main>
+    <section>
+      <h2>Statewide</h2>
+      <p class="winner" id="state-winner"></p>
+      <p class="total" id="state-total"></p>
+      <table id="state-table">
+        <thead>
+          <tr><th>Candidate</th><th class="num">Votes</th><th class="num">Percent</th><th class="bar-col"></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>By County</h2>
+      <label for="county-select">Select a county:</label>
+      <select id="county-select"></select>
+      <p class="winner" id="county-winner"></p>
+      <p class="total" id="county-total"></p>
+      <table id="county-table">
+        <thead>
+          <tr><th>Candidate</th><th class="num">Percent</th><th class="bar-col"></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
